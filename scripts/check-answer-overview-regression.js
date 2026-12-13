@@ -69,11 +69,7 @@ assertContains(
   "The directory must build a one-sentence overview from the full assistant reply."
 );
 
-assertContains(
-  contentJs,
-  /answer\.textContent\s*=\s*`一句话概览：/,
-  "Directory question rows must render an inline one-sentence overview."
-);
+// Directory UI intentionally omits inline answer overviews for a compact layout.
 
 assertContains(
   contentJs,
@@ -105,11 +101,7 @@ assertNotContains(
   "Removed summary panel styles must not return."
 );
 
-assertContains(
-  contentCss,
-  ".cqr-directory-answer-overview",
-  "Directory inline answer overview styles must be present."
-);
+// Compact directory UI omits inline overview styling.
 
 if (!process.exitCode) {
   console.log("[answer-overview-regression] ok");

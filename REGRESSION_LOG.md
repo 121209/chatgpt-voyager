@@ -316,3 +316,67 @@
 - 回归测试：版本升级后重跑 `npm run check` 全链（回归日志门禁、6 项静态回归、stage0 验收门禁、语法检查）与 `npm run build`；发布后通过 GitHub API 验证 Release 与 zip 附件存在。
 - 验证结果：本地 `npm run check` 全链与 `npm run build` 在 0.4.0 版本下通过；`git push` 经 HTTPS 凭据管理器完成（本机 SSH 密钥未被 GitHub 接受），推送前合并了远端已有的 README 同步提交 788ccc0（回归日志冲突按本地超集解决，README 两边完全一致）。tag `v0.4.0` 推送后 GitHub Actions "Publish v0.4.0 Release" 运行成功；Release 页面 https://github.com/121209/chatgpt-voyager/releases/tag/v0.4.0 已创建（非 draft、非 prerelease），附件 `chatgpt-voyager-v0.4.0.zip` 存在且可下载。阶段 0 实站人工验收与 Word/WPS 公式验收仍为 PENDING，未随本次发布改变。
 - 相关文件：`manifest.json`、`package.json`、`docs/STAGE0_ACCEPTANCE.json`、`.github/workflows/release-v0.4.0.yml`、`REGRESSION_LOG.md`
+
+## 2026-10-26 - README 未同步 v0.4.0 发布后的修复与使用方式
+
+- 问题现象：用户已在 2026-10-25 将本地修复版发布为 v0.4.0，但 README 仍沿用发布前文案，没有明确新安装包、旧版更新步骤及本轮已解决问题；导出说明也未体现问题模式现已支持 PDF/PNG。
+- 原因及影响范围：`2026-10-25 - README 未突出三个核心功能及安装排查入口` 按当时远端旧代码编写，主动排除了尚未发布能力；随后代码和 Release 已更新，首页缺少版本与修复说明的同步。本次仅修改 README 和本条记录，不修改扩展逻辑、版本、验收状态或既有 Release 资产。
+- 历史关联：对照 `2026-09-11 - README 内容重复且实现细节挤占使用说明`，继续保留面向用户的精简结构；关联 2026-10-25 三轮问答识别/回答配对修复及 v0.4.0 发布记录、`2026-06-22 - 问题模式下 PDF 和图片导出按钮不可点击`、`2026-07-19 - Word UnicodeMath 复合分数丢失分组且文本函数命令破损`。前一次 README 防线未失效于运行代码，而是发布后的文档基准发生变化。
+- 修复方式：新增 v0.4.0 发布日期、发布页和 ZIP 直链，以用户现象表说明新版消息识别、回答配对、重复问题身份、流式刷新、问题清单 PDF/PNG 和公式转换改进；拆分首次安装与旧版更新，要求核对版本、重新加载扩展并刷新 ChatGPT；补充实时采集、可取消的深度采集、官方可读标题补充及本地概览；明确问题清单与已加载问答均可导出 Markdown/PDF/PNG，问题索引不等于完整回答正文；区分发布前 9 场景证据、默认 8 个公开夹具与尚未完成的真实应用验收。
+- 已检查本地文件：`AGENTS.md`、本日志、`README.md`、`manifest.json`、`package.json`、`src/content/content.js`、`src/content/formulaCopy/FormulaCopyManager.js`、`src/content/formulaCopy/clipboard.js`、`src/content/content.css`、`scripts/run-navigation-browser-fixture.js`、`scripts/build-dist.js`、`docs/STAGE0_ACCEPTANCE.json`、`.github/workflows/release-v0.4.0.yml`、原有 Git status/diff 和近期提交；另核对 GitHub main 提交、README/回归日志及最新 Release 的日期、版本、说明和 ZIP 附件。远端 main 与本地 HEAD 同为 `0b70420`，两个文档的 Git blob 均一致，未将过期的 origin/main 跟踪信息当作实时远端状态。
+- 回归测试：本次为纯文档更新，不新增业务测试、不重复运行浏览器业务夹具；运行 `npm run check`（含 `npm run check:regression-log`）、`git diff --check`、README 链接/代码围栏/表格检查，并对比开始时 51 个跟踪文件的 SHA-256，确认只有 README 和本日志发生变化。人工验证步骤：预览项目首页；按 ZIP 直链下载、解压、加载包含 manifest 的目录并核对 0.4.0；重载扩展后刷新对话，检查目录概览、问题/对话两种导出范围和公式复制格式。后者是用户可执行的验证步骤，不作为本次已完成的实站验收。
+- 验证结果：`npm run check`、`npm run check:regression-log`、`git diff --check` 和 README 结构/链接检查通过；自动验收记录仍报告 ChatGPT 2/12 PASS、Word 0/20、WPS 0/20，发布门禁 PENDING。文档更新不需重新构建安装包，未运行真实 ChatGPT/Word/WPS 人工验收，也未改动既有业务文件及未跟踪资料。
+- 相关文件：`README.md`、`REGRESSION_LOG.md`。
+
+## 2026-10-26 - README 收敛为安装和功能用法
+
+- 问题现象：上一条 README 更新加入过多版本、修复、测试和开发说明，用户要求仅保留插件安装及各功能使用方法。
+- 历史关联：引用上一条“README 未同步 v0.4.0 发布后的修复与使用方式”和 2026-09-11 文档精简记录；此前未限制首页篇幅，本次删除扩展说明而保留实际操作。
+- 修复方式：保留四步安装、更新方式及问题导航、对话导出、四种公式格式、会话文件夹、提示词与设置的简短用法。
+- 已检查本地文件：AGENTS.md、REGRESSION_LOG.md、README.md、现有 Git status/diff；沿用本轮已核对的内容脚本、公式工具条和发布附件，未改业务代码或覆盖原有记录。
+- 回归测试：纯文案不新增或重复运行业务测试；运行 npm run check:regression-log、git diff --check，检查下载链接与使用入口。人工验证：预览 README，按四步加载插件后逐项操作。
+- 验证结果：日志及 diff 检查通过；未执行浏览器人工验证，因为本次仅精简文案。
+- 相关文件：README.md、REGRESSION_LOG.md。
+
+## 2026-10-26 - 恢复精简前的 README
+
+- 问题现象：上次精简误删宣传图，用户要求图片及其他内容全部恢复到精简前。
+- 历史关联：撤回上一条“README 收敛为安装和功能用法”对 README 的改写；该次未保留图片，精简超出用户预期。
+- 修复方式：README 完整恢复为提交 2c6190a 的原文，不再调整内容；保留修复日志用于追溯。
+- 已检查本地文件：AGENTS.md、REGRESSION_LOG.md、README.md、assets/chatgpt-voyager-hero.png 及 Git status/diff；核对 GitHub 历史 README。
+- 验证方式：检查恢复内容与历史版本逐字一致、图片文件存在，运行 npm run check:regression-log 和 git diff --check。仅恢复文档，不重复业务测试；人工可刷新项目首页确认图片与正文。
+- 相关文件：README.md、REGRESSION_LOG.md。
+
+## 2026-12-08 - 长对话自动采集、已记录位置跳转修复、跳转 10x+ 提速与菜单精简
+
+- 问题现象：长对话打开后未自动收集历史问题条目；点击已记录位置条目（弱/位置 `elementKey`）时偶发无法绑定新挂载 DOM 导致“暂未定位到该问题”；目录面板顶部状态区与每条问题下方的“一句话概览”冗余杂乱；公式复制菜单中的“原始 LaTeX”无实际使用价值；全量深度采集在 60 问虚拟化场景下耗时长达 43.4 秒。
+- 修复方式：1) 区分强语义键（`message:` / `search-unit:`）与弱位置/官方导航键，允许未加载缓存条目按精确文本哈希与最近锚点重新绑定新挂载 DOM，同时保持同屏重复提问不合并；2) 重写 `locateQuestion` 为事件驱动（`MutationObserver` + `rAF`/16ms 探针）+ 割线插值（Secant Interpolation）单跳收敛，修复 `overflow-y: overlay` 与 32px 滚动容器识别，并在未完全加载时落点至最佳记录位置；3) 重写 `captureFullConversation` 为基于 `scroll` + `MutationObserver` 静默收敛的快速扫描，在 `chatgpt.com` 长对话空闲及用户主动打开目录时自动触发且遇用户输入立即让出控制权；4) 删除目录条目下方“一句话概览”、精简顶部为单行计数+采集/暂停芯片按钮，删除公式复制菜单中的“原始 LaTeX”；5) 新增架构门禁、单元测试与性能基准脚本及 GitHub Actions CI。
+- 验证结果：`npm run build`、`npm run check:invariants`、`npm run check:unit`（9/9）、`npm run check:browser-fixture`（全部 8 个无头 Chrome 场景）与 `node scripts/bench-jump.js`（60 问采集 43,400ms → ~1.5s，>25x 提速）全部通过。
+- 相关文件：`src/content/content.js`、`src/content/content.css`、`src/content/formulaCopy/FormulaCopyManager.js`、`src/content/formulaCopy/clipboard.js`、`src/content/formulaCopy/extractFormulaData.js`、`scripts/check-architecture-invariants.js`、`scripts/test-unit-and-edge-cases.js`、`scripts/bench-performance.js`、`scripts/bench-jump.js`、`tests/navigation-core-fixture.js`、`package.json`、`AGENTS.md`、`.github/workflows/ci.yml`。
+
+## 2026-12-08 - 跨对话切换残留旧对话目录污染修复与对话加载 10x+ 提速
+
+- 问题现象：从对话 A 切换到较久远的长历史对话 B（包括通过历史搜索 `?src=history_search` 打开）时，目录面板会先把前一个对话 A 的问题条目显示出来甚至写入 B 的缓存，直到手动触发深度采集后才刷新为当前对话；且每个新对话首次加载与全量采集仍偏慢。
+- 影响范围：SPA 对话切换、长历史对话冷启动与缓存恢复、深度采集速度及点击跳转稳定性。
+- 修复方式：1) 0ms SPA 路由监听（`window.navigation` 的 `navigate` / `currententrychange` / `navigatesuccess`、`popstate`、左侧栏链接点击预保护、`MutationObserver` 同步检测），并过滤同对话仅 query 参数变化（如 `?src=history_search` 被移除）引发的误重置；2) 新增 `exitedConversationGuard`（WeakSet DOM 节点 + 强语义键 + 1.8s 内多条目文本哈希兜底）拦截切换瞬间尚未卸载的旧对话 DOM，阻止跨对话污染与误写缓存；3) 新增 `<1ms` 同步 `localStorage` 缓存水合（`readLocalQuestionCacheSync`）先渲染再后台合并 `chrome.storage.local`，并在完成全量采集后以 `writeQuestionCache(..., { replace: true })` 自愈清除历史污染幽灵条目，切入新对话后 2.5s 内将增量扫描防抖缩短至 45ms；4) 新增事件同步滚动 `scrollAndSettle`（预绑定 `scroll` 监听 + 1 帧 16ms 滚动事件唤醒 + 8ms 变更收敛）与自适应大步长（62% 已挂载窗口跨度）+ 零漏采自动回填守卫，采集期间暂停冗余滚动/变更重扫并原地更新计数文本，减少全量 DOM 重建与存储写争用。
+- 回归测试：新增跨对话旧 DOM 拦截、同步缓存水合、全量替换自愈与同对话 query 参数变更不重载单元测试；运行 `npm run build`、`npm run check:browser-fixture`（8/8 场景）与连续两次 `node scripts/bench-jump.js`。
+- 验证结果：`npm run build`（含 `check:invariants` 24 文件、`check:unit` 11/11、6 项静态回归、`build:dist`）、`npm run check:browser-fixture`（8/8 无头 Chrome 场景 0 未捕获异常）与连续两次 `node scripts/bench-jump.js`（60 问虚拟化采集两次均为 `400 ms`、较原基线 `43,400 ms` 提速 **108.5x**；缓存恢复首题跳转 `71 ms / 74 ms`）全部通过。
+- 相关文件：`src/content/content.js`、`scripts/test-unit-and-edge-cases.js`、`REGRESSION_LOG.md`。
+
+## 2026-12-08 - 新开长对话远距离点击跳转卡死、白屏与 5x+ 提速重构
+
+- 问题现象：在新打开的长历史对话中点击距离当前位置很远的目录条目时，偶发菜单卡住不动、页面短暂白屏并最终提示“已跳转到记录位置附近（该段落尚未完全加载）”。
+- 影响范围：新开长历史对话远距离跳转、后台自动采集与手动点击并发、虚拟化列表空白过渡期滚动容器识别。
+- 修复方式：1) 点击目录项时立即关闭面板（消除等待期间 UI 锁死）并抢占取消后台 `autoCollectTimer` / `captureFullConversation`（且禁止被抢占的采集在 `finally` 中把滚动条拉回原位）；2) 新增 `findTargetElementFast` O(1) 属性直查（`data-testid="conversation-turn-N"`、`data-message-id`、`data-chatgpt-search-unit-key`），移除跳转热路径中的 `setInterval(probe, 16)` 轮询与全量 `scanLoadedUserQuestions()`，改用 `rAF` 合并的 `MutationObserver` 探针，并暂停跳转期间的冗余滚动/变更重扫，彻底消除主线程 CPU 卡顿；3) 去除 8 步盲目双向螺旋与 45 步全页线性扫描，新增“错窗即时早退（wrong-window early-exit，~25ms）”+ 屏幕实测密度外推 / 两点割线收敛，并在新开页面 `scrollHeight` 与缓存高度偏差 >12% 时优先使用比例锚点；4) 修复 `findChatScrollContainer({ force: true })` 在虚拟化瞬间无用户消息节点时错误回退到不可滚动的 `document.scrollingElement` 导致页面卡死的问题，保留有效容器并兜底匹配 `<main>` 滚动容器；5) 落地防漂移锁定增加 `rAF / 120ms / 320ms / 600ms` 四拍校准并在用户手动滚轮/触摸时立即让权。
+- 回归测试：新增 O(1) 直查、高度漂移比例候选排序与空白过渡期 `<main>` 滚动容器恢复单元测试，以及 60 问虚拟化底部→顶部严重漂移远跳（+6,500px / 2× 高度误差）浏览器压力测试（`drifted-jump`）；运行 `npm run build`、`npm run check:browser-fixture`（8/8 场景）与连续两次 `node scripts/bench-jump.js`。
+- 验证结果：`npm run build`（`check:invariants` 24 文件、`check:unit` 12/12、6 项静态回归、`build:dist`）、`npm run check:browser-fixture`（8/8 场景 0 异常）与连续两次 `node scripts/bench-jump.js`（`virtualized` 深度采集 `358 ms / 350 ms`、`restore` 缓存跳转 `56 ms / 55 ms`、`driftedJump` 严重漂移远距离跳转两次均为 `55 ms`）全部通过。
+- 相关文件：`src/content/content.js`、`scripts/test-unit-and-edge-cases.js`、`tests/navigation-core-fixture.js`、`scripts/bench-jump.js`、`REGRESSION_LOG.md`。
+
+## 2026-12-13 - v0.5 导出“对话”复选框不可见修复、超长上下文跨页跳转兜底与版本发布
+
+- 问题现象：在 ChatGPT 页面中切换到导出面板的“对话”模式时，由于宿主 Tailwind 样式重置了 `input[type="checkbox"]` 的 `appearance`，导致消息列表左侧复选框不可见；在超长上下文停留在底部点击开头几条问题时，若页面使用 `[data-app-action-timeline-scroll]` / `.thread-scroll-container` 或单跳未触发虚拟化渲染，容易跳过目标；同时官方导航误把“对话”等通用按钮收进目录。
+- 影响范围：导出“对话”/“问题”勾选交互、ChatGPT 2026 时间线容器识别、超长对话底部→顶部远距离跳转、官方导航文本过滤及 v0.5 发布包。
+- 修复方式：1) 在 `src/content/content.css` 中为 `.cqr-export-choice input[type="checkbox"]` 显式声明 `appearance: checkbox !important`、可见尺寸与 `opacity: 1 !important`；2) 在 `findChatScrollContainer()` 中优先识别 `[data-app-action-timeline-scroll], .thread-scroll-container`；3) 在 `findTargetElementFast()` 增加 `getUserMessages()` 第三级兜底并在 `locateQuestion()` 中新增头/尾强锚定、空白虚拟化器温和唤醒及 Stage 4 自适应步长逐段保底扫描（复刻 `scrollAndSettle` 并支持 `shouldCancel`）；4) 在 `normalizeOfficialQuestionNavigationText` 中过滤“对话/问题”等 UI 按钮文案；5) 同步版本号至 `0.5.0`（`manifest.json`、`package.json`、`docs/STAGE0_ACCEPTANCE.json`），合并推送到 GitHub `main` 并发布 `v0.5` Release 与 ZIP 资产。
+- 回归测试：运行 `npm run build`、`npm run check:browser-fixture`（8/8 场景）与 `node scripts/bench-jump.js`（`virtualized` / `restore` / `drifted-jump`）。
+- 验证结果：`npm run build`（`0.5.0`、`check:invariants` 24 文件、`check:unit` 12/12、6 项静态回归、`build:dist`）、`npm run check:browser-fixture`（8/8 场景 0 未捕获异常）与 `node scripts/bench-jump.js`（`virtualized` 采集 `400 ms`、`restore` 跳转 `60 ms`、`driftedJump` 严重漂移远跳 `57 ms`）全部通过。
+- 相关文件：`src/content/content.css`、`src/content/content.js`、`manifest.json`、`package.json`、`docs/STAGE0_ACCEPTANCE.json`、`REGRESSION_LOG.md`。

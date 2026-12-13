@@ -1,11 +1,18 @@
 (function () {
-  const FORMULA_COPY_DEBUG = true;
+  const FORMULA_COPY_DEBUG = false;
+  const RESULT_MESSAGES = {
+    "word-unicodemath": "已复制 Word UnicodeMath。请在 Word 中按 Alt+= 后粘贴，必要时按空格或转换为 Professional。",
+    "word-unicodemath-unreliable": "未识别到可靠 LaTeX 源码，无法生成 Word UnicodeMath。",
+    "latex-fallback": "未检测到 MathML，已复制 LaTeX。"
+  };
 
   let toolbar = null;
   let menu = null;
   let activeRoot = null;
   let activeFormula = null;
   let hideTimer = null;
+  let pendingPoint = null;
+  let moveRafId = 0;
   let initialized = false;
 
   function showToast(message, isError = false) {
@@ -14,6 +21,10 @@
     toast.textContent = message;
     document.documentElement.append(toast);
     window.setTimeout(() => toast.remove(), 2600);
+  }
+
+  function looksLikeFormulaSelection(text) {
+    return /\\\s*[a-zA-Z]+|[=+\-*/^_{}×÷±≤≥≈]|[A-Za-z]\s*[=+\-*/^_{}×÷]|θ|λ|π|∫|√|Σ|Δ|α|β|γ|cos|sin|tan/.test(String(text || ""));
   }
 
   function ensureUi() {
@@ -31,25 +42,27 @@
     copyButton.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
-      if (FORMULA_COPY_DEBUG) console.log("[FormulaCopy] copy clicked");
-      toggleMenu();
+      if (!menu) return;
+      const shouldOpen = menu.hidden;
+      menu.hidden = !shouldOpen;
+      menu.classList.toggle("is-visible", shouldOpen);
     });
 
     menu = document.createElement("div");
     menu.className = "cfc-menu";
     menu.hidden = true;
 
+    const clip = window.CQRFormulaClipboard;
     [
-      ["Word UnicodeMath 推荐", copyWordUnicodeMath],
-      ["WPS LaTeX", copyWpsLatex],
-      ["Markdown LaTeX", copyMarkdownLatex],
-      ["原始 LaTeX", copyRawLatex]
-    ].forEach(([label, handler]) => {
+      ["Word UnicodeMath 推荐", (f) => clip.copyAsWordUnicodeMath(f), "已复制 Word UnicodeMath。"],
+      ["WPS LaTeX", (f) => clip.copyAsWpsLatex(f), "已复制 WPS LaTeX。"],
+      ["Markdown LaTeX", (f) => clip.copyAsMarkdownLatex(f), "已复制 Markdown LaTeX。"]
+    ].forEach(([label, action, successMessage]) => {
       const item = document.createElement("button");
       item.type = "button";
       item.className = "cfc-menu-item";
       item.textContent = label;
-      item.addEventListener("click", handler);
+      item.addEventListener("click", (event) => copyWithFeedback(event, action, successMessage));
       menu.append(item);
     });
 
@@ -78,110 +91,70 @@
       toolbar.classList.remove("is-visible");
       toolbar.hidden = true;
     }
-
     if (menu) {
       menu.classList.remove("is-visible");
       menu.hidden = true;
     }
   }
 
-  function looksLikeFormulaSelection(text) {
-    return /\\\s*[a-zA-Z]+|[=+\-*/^_{}×÷±≤≥≈]|[A-Za-z]\s*[=+\-*/^_{}×÷]|θ|λ|π|∫|√|Σ|Δ|α|β|γ|cos|sin|tan|Gain|Bias|DN/.test(String(text || ""));
-  }
-
-  function formulaDataFromRoot(root) {
-    const formula = window.CQRFormulaExtract.extractFormulaData(root);
-    if (formula) return formula;
-
-    return {
-      latex: "",
-      mathml: "",
-      isDisplay: false,
-      source: "text-fallback",
-      isFallback: true,
-      isReliableLatex: false,
-      selectorMatched: ""
-    };
-  }
-
-  function positionToolbarFromRect(rect, preferBelow = false) {
+  function positionToolbarFromRect(rect) {
     if (!toolbar || toolbar.hidden) return;
-
-    const top = preferBelow
-      ? Math.min(window.innerHeight - toolbar.offsetHeight - 8, rect.bottom + 8)
-      : Math.min(
-        window.innerHeight - toolbar.offsetHeight - 8,
-        Math.max(8, rect.top + rect.height / 2 - toolbar.offsetHeight / 2)
-      );
-    const desiredLeft = preferBelow ? rect.left : rect.right + 8;
-    const left = Math.min(
-      window.innerWidth - toolbar.offsetWidth - 8,
-      Math.max(8, desiredLeft)
-    );
-
+    const h = toolbar.offsetHeight;
+    const w = toolbar.offsetWidth;
+    const top = Math.min(window.innerHeight - h - 8, Math.max(8, rect.top + rect.height / 2 - h / 2));
+    const left = Math.min(window.innerWidth - w - 8, Math.max(8, rect.right + 8));
     toolbar.style.top = `${Math.round(top)}px`;
     toolbar.style.left = `${Math.round(left)}px`;
   }
 
-  function showToolbar(root, formula, rectOverride, preferBelow = false) {
-    ensureUi();
+  function activateFormulaRoot(root) {
+    if (!root) return;
     cancelHide();
+    if (root === activeRoot && toolbar && !toolbar.hidden) return;
 
+    ensureUi();
     activeRoot?.classList?.remove?.("cfc-formula-active");
     activeRoot = root;
-    activeFormula = formula;
-    activeRoot?.classList?.add?.("cfc-formula-active");
+    activeFormula = window.CQRFormulaExtract.extractFormulaData(root) || {
+      latex: "", mathml: "", isDisplay: false, source: "text-fallback", isFallback: true, isReliableLatex: false, selectorMatched: ""
+    };
+    activeRoot.classList?.add?.("cfc-formula-active");
 
     toolbar.hidden = false;
     menu.hidden = true;
     menu.classList.remove("is-visible");
 
-    const rect = rectOverride || root.getBoundingClientRect();
-    positionToolbarFromRect(rect, preferBelow);
-
+    const rect = root.getBoundingClientRect();
+    positionToolbarFromRect(rect);
     requestAnimationFrame(() => {
-      positionToolbarFromRect(rect, preferBelow);
+      if (activeRoot !== root || !toolbar || toolbar.hidden) return;
+      positionToolbarFromRect(rect);
       toolbar.classList.add("is-visible");
-      if (FORMULA_COPY_DEBUG) console.log("[FormulaCopy] toolbar shown");
     });
-  }
-
-  function detectFormulaAtPoint(event) {
-    const target = document.elementFromPoint(event.clientX, event.clientY) || event.target;
-    const root = window.CQRFormulaExtract.findFormulaElement(target);
-    if (!root) return;
-
-    const formula = formulaDataFromRoot(root);
-    if (FORMULA_COPY_DEBUG) {
-      console.log("[FormulaCopy] formula detected", {
-        matchedSelector: formula.selectorMatched,
-        latex: formula.latex,
-        source: formula.source,
-        isReliableLatex: formula.isReliableLatex
-      });
-    }
-    showToolbar(root, formula);
   }
 
   function handlePointerMove(event) {
     if (toolbar?.contains(event.target)) return;
-    detectFormulaAtPoint(event);
+    if (activeRoot && activeRoot.contains?.(event.target) && toolbar && !toolbar.hidden) {
+      cancelHide();
+      return;
+    }
+    pendingPoint = { x: event.clientX, y: event.clientY, target: event.target };
+    if (moveRafId) return;
+    moveRafId = requestAnimationFrame(() => {
+      moveRafId = 0;
+      const pt = pendingPoint;
+      pendingPoint = null;
+      if (!pt) return;
+      const hit = window.CQRFormulaExtract.findFormulaElement(pt.target)
+        || window.CQRFormulaExtract.findFormulaElement(document.elementFromPoint(pt.x, pt.y));
+      if (hit) activateFormulaRoot(hit);
+    });
   }
 
   function handleMouseOver(event) {
     const root = window.CQRFormulaExtract.findFormulaElement(event.target);
-    if (!root) return;
-
-    const formula = formulaDataFromRoot(root);
-    if (FORMULA_COPY_DEBUG) {
-      console.log("[FormulaCopy] formula detected", {
-        matchedSelector: formula.selectorMatched,
-        latex: formula.latex,
-        source: formula.source,
-        isReliableLatex: formula.isReliableLatex
-      });
-    }
-    showToolbar(root, formula);
+    if (root) activateFormulaRoot(root);
   }
 
   function handleMouseOut(event) {
@@ -189,116 +162,6 @@
     const next = event.relatedTarget;
     if (next && (activeRoot.contains?.(next) || toolbar?.contains(next))) return;
     scheduleHide();
-  }
-
-  function selectionRangeRect(selection) {
-    if (!selection || selection.rangeCount === 0) return null;
-    const rect = selection.getRangeAt(0).getBoundingClientRect();
-    if (!rect || (rect.width === 0 && rect.height === 0)) return null;
-    return rect;
-  }
-
-  function formulaRootFromSelection(selection) {
-    if (!selection || selection.rangeCount === 0) return null;
-    const range = selection.getRangeAt(0);
-    const container = range.commonAncestorContainer;
-    const element = container instanceof Element ? container : container.parentElement;
-    if (!element) return null;
-
-    return window.CQRFormulaExtract.findFormulaElement(element)
-      || element.closest?.(".katex-display, .katex")
-      || element.querySelector?.(".katex-display, .katex, math");
-  }
-
-  function showForCurrentSelection() {
-    const selection = window.getSelection?.();
-    const text = selection?.toString?.().trim() || "";
-    if (!text) return false;
-
-    const rect = selectionRangeRect(selection);
-    if (!rect) return false;
-
-    const root = formulaRootFromSelection(selection);
-    const selectionFormula = window.CQRFormulaExtract.extractLatexFromSelection();
-      if (!root && !selectionFormula && !looksLikeFormulaSelection(text)) {
-        return false;
-      }
-
-    const rootFormula = root ? formulaDataFromRoot(root) : null;
-    const formula = (rootFormula?.isReliableLatex ? rootFormula : null)
-      || selectionFormula
-      || rootFormula
-      || {
-        latex: text,
-        mathml: "",
-        isDisplay: /\n/.test(text),
-        source: "text-fallback",
-        isFallback: true,
-        isReliableLatex: false,
-        selectorMatched: "selection"
-      };
-
-    if (FORMULA_COPY_DEBUG) {
-      console.log("[FormulaCopy] formula detected", {
-        matchedSelector: formula.selectorMatched,
-        latex: formula.latex,
-        source: formula.source,
-        isReliableLatex: formula.isReliableLatex
-      });
-    }
-
-    showToolbar(root || {
-      getBoundingClientRect: () => rect,
-      classList: { add() {}, remove() {} },
-      contains: () => false
-    }, formula, rect, true);
-    return true;
-  }
-
-  function handleSelectionChange() {
-    window.setTimeout(() => {
-      showForCurrentSelection();
-    }, 0);
-  }
-
-  function handleSelectionMouseUp() {
-    window.setTimeout(() => {
-      if (showForCurrentSelection()) return;
-
-      const selection = window.getSelection?.();
-      const text = selection?.toString?.().trim() || "";
-      if (!text) return;
-
-      const rect = selectionRangeRect(selection);
-      if (!rect) return;
-
-      showToolbar({
-        getBoundingClientRect: () => rect,
-        classList: { add() {}, remove() {} },
-        contains: () => false
-      }, {
-        latex: text,
-        mathml: "",
-        isDisplay: /\n/.test(text),
-        source: "text-fallback",
-        isFallback: true,
-        isReliableLatex: false,
-        selectorMatched: "selection-fallback"
-      }, rect, true);
-    }, 30);
-  }
-
-  function toggleMenu() {
-    if (!menu) return;
-    const shouldOpen = menu.hidden;
-    menu.hidden = !shouldOpen;
-    menu.classList.toggle("is-visible", shouldOpen);
-  }
-
-  function fallbackMessageFor(formula) {
-    return formula?.source === "text-fallback"
-      ? "未识别到可靠 LaTeX 源码，已复制可见文本。"
-      : "";
   }
 
   async function copyWithFeedback(event, action, successMessage) {
@@ -311,60 +174,22 @@
 
     try {
       const result = await action(activeFormula);
-      showToast(messageForCopyResult(result) || fallbackMessageFor(activeFormula) || successMessage);
+      const fallback = activeFormula.source === "text-fallback" ? "未识别到可靠 LaTeX 源码，已复制可见文本。" : "";
+      showToast(RESULT_MESSAGES[result] || fallback || successMessage);
       hideToolbar();
     } catch (error) {
-      console.error("Formula copy failed", error);
-      if (error?.message === "word-unicodemath-copy-failed") {
-        showToast("复制 Word UnicodeMath 失败。", true);
-        return;
-      }
-      showToast("复制公式失败", true);
+      if (FORMULA_COPY_DEBUG) console.error("Formula copy failed", error);
+      showToast(error?.message === "word-unicodemath-copy-failed" ? "复制 Word UnicodeMath 失败。" : "复制公式失败", true);
     }
   }
 
-  function messageForCopyResult(result) {
-    if (result === "word-unicodemath") {
-      return "已复制 Word UnicodeMath。请在 Word 中按 Alt+= 后粘贴，必要时按空格或转换为 Professional。";
+  function repositionIfVisible() {
+    if (!activeRoot || !toolbar || toolbar.hidden) return;
+    if (activeRoot.isConnected === false) {
+      hideToolbar();
+      return;
     }
-
-    if (result === "word-unicodemath-unreliable") {
-      return "未识别到可靠 LaTeX 源码，无法生成 Word UnicodeMath。";
-    }
-
-    if (result === "word-mathml") {
-      return "已复制 Word MathML。若未自动转公式，请改用 Word UnicodeMath。";
-    }
-
-    if (result === "word-mathml-fallback") {
-      return "Word MathML 写入失败，已复制 Word UnicodeMath。";
-    }
-
-    if (result === "word-mathml-unreliable") {
-      return "未识别到可靠 LaTeX 源码，无法生成 Word MathML。";
-    }
-
-    if (result === "latex-fallback") {
-      return "未检测到 MathML，已复制 LaTeX。";
-    }
-
-    return "";
-  }
-
-  function copyWordUnicodeMath(event) {
-    copyWithFeedback(event, window.CQRFormulaClipboard.copyAsWordUnicodeMath, "已复制 Word UnicodeMath。");
-  }
-
-  function copyMarkdownLatex(event) {
-    copyWithFeedback(event, window.CQRFormulaClipboard.copyAsMarkdownLatex, "已复制 Markdown LaTeX。");
-  }
-
-  function copyWpsLatex(event) {
-    copyWithFeedback(event, window.CQRFormulaClipboard.copyAsWpsLatex, "已复制 WPS LaTeX。");
-  }
-
-  function copyRawLatex(event) {
-    copyWithFeedback(event, window.CQRFormulaClipboard.copyAsRawLatex, "已复制原始 LaTeX。");
+    positionToolbarFromRect(activeRoot.getBoundingClientRect());
   }
 
   function initFormulaCopy() {
@@ -377,23 +202,15 @@
     window.__CQRFormulaCopyPrimaryReady = true;
     ensureUi();
 
-    console.log("[FormulaCopy] initialized");
-    document.addEventListener("pointermove", handlePointerMove, true);
+    document.addEventListener("pointermove", handlePointerMove, { passive: true, capture: true });
     document.addEventListener("mouseover", handleMouseOver, true);
     document.addEventListener("mouseout", handleMouseOut, true);
-    window.addEventListener("scroll", () => {
-      if (activeRoot && toolbar && !toolbar.hidden) {
-        positionToolbarFromRect(activeRoot.getBoundingClientRect());
-      }
-    }, { passive: true, capture: true });
-    window.addEventListener("resize", () => {
-      if (activeRoot && toolbar && !toolbar.hidden) {
-        positionToolbarFromRect(activeRoot.getBoundingClientRect());
-      }
-    });
+    window.addEventListener("scroll", repositionIfVisible, { passive: true, capture: true });
+    window.addEventListener("resize", repositionIfVisible);
   }
 
   window.initFormulaCopy = initFormulaCopy;
+  window.__CQRFormulaLooksLikeSelection = looksLikeFormulaSelection;
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initFormulaCopy, { once: true });

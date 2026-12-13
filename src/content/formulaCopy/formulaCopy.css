@@ -1,13 +1,47 @@
+:root {
+  --cfc-border: rgba(37, 99, 235, 0.36);
+  --cfc-bg: rgba(255, 255, 255, 0.96);
+  --cfc-shadow: 0 10px 30px rgba(15, 23, 42, 0.24);
+  --cfc-text: #111827;
+  --cfc-hover: rgba(241, 245, 249, 0.96);
+  --cfc-divider: rgba(148, 163, 184, 0.28);
+  --cfc-ring: rgba(59, 130, 246, 0.14);
+  --cfc-toast-border: rgba(34, 197, 94, 0.34);
+  --cfc-toast-bg: rgba(240, 253, 244, 0.96);
+  --cfc-toast-text: #166534;
+  --cfc-err-border: rgba(239, 68, 68, 0.34);
+  --cfc-err-bg: rgba(254, 242, 242, 0.96);
+  --cfc-err-text: #991b1b;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --cfc-border: rgba(148, 163, 184, 0.24);
+    --cfc-bg: rgba(15, 23, 42, 0.96);
+    --cfc-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+    --cfc-text: #e5e7eb;
+    --cfc-hover: rgba(30, 41, 59, 0.92);
+    --cfc-divider: rgba(71, 85, 105, 0.72);
+    --cfc-ring: rgba(147, 197, 253, 0.2);
+    --cfc-toast-border: rgba(74, 222, 128, 0.4);
+    --cfc-toast-bg: rgba(20, 83, 45, 0.96);
+    --cfc-toast-text: #dcfce7;
+    --cfc-err-border: rgba(248, 113, 113, 0.44);
+    --cfc-err-bg: rgba(127, 29, 29, 0.96);
+    --cfc-err-text: #fee2e2;
+  }
+}
+
 #cqr-formula-copy-toolbar.cfc-toolbar {
   position: fixed;
   z-index: 2147483647;
   display: grid;
   gap: 4px;
   padding: 6px;
-  border: 1px solid rgba(37, 99, 235, 0.36);
+  border: 1px solid var(--cfc-border);
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.24);
+  background: var(--cfc-bg);
+  box-shadow: var(--cfc-shadow);
   opacity: 0;
   pointer-events: auto;
   transform: translateY(-4px);
@@ -16,14 +50,9 @@
 }
 
 #cqr-formula-copy-toolbar.cfc-toolbar[hidden],
-.cfc-menu[hidden] {
-  display: none;
-}
+.cfc-menu[hidden] { display: none; }
 
-#cqr-formula-copy-toolbar.cfc-toolbar.is-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
+#cqr-formula-copy-toolbar.cfc-toolbar.is-visible { opacity: 1; transform: translateY(0); }
 
 .cfc-copy-button,
 .cfc-menu-item {
@@ -32,29 +61,22 @@
   border: 0;
   border-radius: 7px;
   background: transparent;
-  color: #111827;
+  color: var(--cfc-text);
   cursor: pointer;
   font: 12px/1.35 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   text-align: left;
   white-space: nowrap;
 }
 
-.cfc-copy-button {
-  font-weight: 700;
-}
+.cfc-copy-button { font-weight: 700; }
 
 .cfc-copy-button:hover,
 .cfc-copy-button:focus-visible,
 .cfc-menu-item:hover,
-.cfc-menu-item:focus-visible {
-  background: rgba(241, 245, 249, 0.96);
-  outline: none;
-}
+.cfc-menu-item:focus-visible { background: var(--cfc-hover); outline: none; }
 
 .cfc-copy-button:active,
-.cfc-menu-item:active {
-  transform: translateY(1px);
-}
+.cfc-menu-item:active { transform: translateY(1px); }
 
 .cfc-menu {
   z-index: 2147483647;
@@ -62,20 +84,15 @@
   display: grid;
   gap: 3px;
   padding-top: 3px;
-  border-top: 1px solid rgba(148, 163, 184, 0.28);
+  border-top: 1px solid var(--cfc-divider);
   opacity: 0;
   pointer-events: auto;
   transition: opacity 120ms ease;
 }
 
-.cfc-menu.is-visible {
-  opacity: 1;
-}
+.cfc-menu.is-visible { opacity: 1; }
 
-.cfc-formula-active {
-  border-radius: 6px;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
-}
+.cfc-formula-active { border-radius: 6px; box-shadow: 0 0 0 3px var(--cfc-ring); }
 
 .cfc-toast {
   position: fixed;
@@ -84,56 +101,12 @@
   right: 52px;
   max-width: min(360px, calc(100vw - 64px));
   padding: 9px 12px;
-  border: 1px solid rgba(34, 197, 94, 0.34);
+  border: 1px solid var(--cfc-toast-border);
   border-radius: 8px;
-  background: rgba(240, 253, 244, 0.96);
-  color: #166534;
+  background: var(--cfc-toast-bg);
+  color: var(--cfc-toast-text);
   box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
   font: 13px/1.4 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
-.cfc-toast.is-error {
-  border-color: rgba(239, 68, 68, 0.34);
-  background: rgba(254, 242, 242, 0.96);
-  color: #991b1b;
-}
-
-@media (prefers-color-scheme: dark) {
-  #cqr-formula-copy-toolbar.cfc-toolbar {
-    border-color: rgba(148, 163, 184, 0.24);
-    background: rgba(15, 23, 42, 0.96);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
-  }
-
-  .cfc-copy-button,
-  .cfc-menu-item {
-    color: #e5e7eb;
-  }
-
-  .cfc-copy-button:hover,
-  .cfc-copy-button:focus-visible,
-  .cfc-menu-item:hover,
-  .cfc-menu-item:focus-visible {
-    background: rgba(30, 41, 59, 0.92);
-  }
-
-  .cfc-menu {
-    border-top-color: rgba(71, 85, 105, 0.72);
-  }
-
-  .cfc-formula-active {
-    box-shadow: 0 0 0 3px rgba(147, 197, 253, 0.2);
-  }
-
-  .cfc-toast {
-    border-color: rgba(74, 222, 128, 0.4);
-    background: rgba(20, 83, 45, 0.96);
-    color: #dcfce7;
-  }
-
-  .cfc-toast.is-error {
-    border-color: rgba(248, 113, 113, 0.44);
-    background: rgba(127, 29, 29, 0.96);
-    color: #fee2e2;
-  }
-}
+.cfc-toast.is-error { border-color: var(--cfc-err-border); background: var(--cfc-err-bg); color: var(--cfc-err-text); }

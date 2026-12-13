@@ -151,12 +151,12 @@ if (!managerSource.includes(String.raw`\\\s*[a-zA-Z]+`)) {
   fail("Formula selection toolbar detection must recognize commands split as backslash + spaces + letters.");
 }
 
-if (!contentSource.includes("window.CQRFormulaClipboard.formatForWpsLatex(formula?.latex)")) {
-  fail("The formula-copy fallback toolbar must use the shared WPS LaTeX formatter instead of raw delimiter stripping.");
+if (!contentSource.includes("window.initFormulaCopy?.();")) {
+  fail("content.js must initialize the shared FormulaCopyManager.");
 }
 
-if (contentSource.includes('["WPS LaTeX", () => stripDelimiters(activeFormula?.latex)]')) {
-  fail("The formula-copy fallback toolbar must not copy raw LaTeX for WPS.");
+if (contentSource.includes("initFormulaCopyFallback") || contentSource.includes('["WPS LaTeX", () => stripDelimiters(activeFormula?.latex)]')) {
+  fail("content.js must not duplicate a separate formula-copy fallback toolbar.");
 }
 
 console.log("[formula-copy-regression] ok");

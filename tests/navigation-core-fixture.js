@@ -32,6 +32,40 @@
     `/c/navigation-fixture-${encodeURIComponent(fixtureGroup)}-${encodeURIComponent(fixtureRun)}?scenario=${encodeURIComponent(scenario)}&fixtureRun=${encodeURIComponent(fixtureRun)}`
   );
 
+  if (scenario === "drifted-jump") {
+    const conversationId = location.pathname.split("/").pop();
+    const drifted = Array.from({ length: 60 }, (_, idx) => {
+      const text = idx === 5 || idx === 29
+        ? "Repeated virtualized question text"
+        : `Question ${String(idx + 1).padStart(2, "0")} unique navigation fixture text`;
+      const badTop = Math.min(13800, idx * TURN_HEIGHT * 2 + 6500);
+      return {
+        id: `${conversationId}:drift:${idx + 1}`,
+        conversationId,
+        index: idx + 1,
+        text,
+        turnNumber: idx * 2 + 1,
+        elementKey: `turn:conversation-turn-${idx * 2 + 1}`,
+        anchorVersion: 2,
+        anchorTop: badTop,
+        anchorTargetScrollTop: badTop,
+        anchorScrollTop: badTop,
+        anchorScrollHeight: 28000,
+        anchorClientHeight: 600,
+        anchorRatio: badTop / 27400,
+        anchorTargetRatio: badTop / 27400,
+        anchorScrollRatio: badTop / 27400
+      };
+    });
+    localStorage.setItem(`cqr_questions_v3_${conversationId}`, JSON.stringify({
+      cacheVersion: 3,
+      conversationId,
+      updatedAt: Date.now(),
+      captureCompleted: true,
+      questions: drifted
+    }));
+  }
+
   if (scenario === "modern-cache") {
     const conversationId = location.pathname.split('/').pop();
     localStorage.setItem(`cqr_questions_v3_${conversationId}`, JSON.stringify({
@@ -492,6 +526,12 @@
     composer.remove();
   }
 
+  function overviewOf(item) {
+    return item?.querySelector(".cqr-directory-answer-overview")?.textContent
+      || window.__CQR_TEST_HOOK__?.getAnswerOverviewForQuestionId?.(item?.dataset?.questionId)
+      || "";
+  }
+
   async function runAnswerPairing() {
     const prompt = "我觉得你刚才下面出现的隐形提示很好，每周出些题，让我复习 GPU 教材并检查自己的理解。";
     const prompts = [prompt, "完全相同的重复提问", "完全相同的重复提问"];
@@ -511,7 +551,7 @@
     await check("role-free directory question is paired with its markdown answer", async () => {
       await waitFor(() => directoryItems().some((item) => item.querySelector(".cqr-directory-text").textContent.startsWith("我觉得")), "question is missing");
       const item = directoryItems().find((item) => item.querySelector(".cqr-directory-text").textContent.startsWith("我觉得"));
-      requireTruthy(item.querySelector(".cqr-directory-answer-overview").textContent.includes("GPU"), "directory still reports an unrecognized answer");
+      requireTruthy(overviewOf(item).includes("GPU"), "directory still reports an unrecognized answer");
     });
     await check("role-free messages are included in conversation export", async () => {
       const choices = conversationExportChoices();
@@ -521,8 +561,8 @@
     });
     await check("repeated questions receive their own turn-specific answer", async () => {
       const items = directoryItems();
-      requireTruthy(items[1].querySelector(".cqr-directory-answer-overview").textContent.includes("苹果"), "first answer mismatch");
-      requireTruthy(items[2].querySelector(".cqr-directory-answer-overview").textContent.includes("香蕉"), "repeated question got another turn's answer");
+      requireTruthy(overviewOf(items[1]).includes("苹果"), "first answer mismatch");
+      requireTruthy(overviewOf(items[2]).includes("香蕉"), "repeated question got another turn's answer");
     });
     await check("same-turn user and assistant bodies remain independently collected", async () => {
       turns[4].append(turns[5].firstElementChild);
@@ -532,7 +572,7 @@
       const choices = conversationExportChoices();
       requireEqual(choices.length, 6, "shared-turn message count");
       const item = directoryItems().find((node) => node.dataset.turnNumber === "5");
-      requireTruthy(item?.querySelector(".cqr-directory-answer-overview").textContent.includes("香蕉"), "shared-turn answer mismatch");
+      requireTruthy(overviewOf(item).includes("香蕉"), "shared-turn answer mismatch");
     });
     await check("attachment wrapper does not prevent directory answer matching", async () => {
       const wrapper = document.createElement("div");
@@ -547,7 +587,7 @@
       wrapper.append(bubble);
       await wait(800);
       const item = directoryItems().find((node) => node.dataset.turnNumber === "1");
-      requireTruthy(item?.querySelector(".cqr-directory-answer-overview").textContent.includes("GPU"), "attachment wrapper broke matching");
+      requireTruthy(overviewOf(item).includes("GPU"), "attachment wrapper broke matching");
       requireEqual(conversationExportChoices()[0].querySelector(".cqr-export-text").textContent, prompt, "directory and export user body differ");
     });
     await check("multipart answer bodies are joined without collecting reasoning", async () => {
@@ -560,7 +600,7 @@
       turns[1].append(thinking, part);
       await wait(800);
       const item = directoryItems().find((node) => node.dataset.turnNumber === "1");
-      requireTruthy(item?.querySelector(".cqr-directory-answer-overview").textContent.includes("错题"), "last answer part missing");
+      requireTruthy(overviewOf(item).includes("错题"), "last answer part missing");
       const choices = conversationExportChoices();
       requireEqual(choices.length, 7, "multipart message count");
       requireTruthy(!choices.some((choice) => choice.textContent.includes("Reasoning must")), "reasoning exported");
@@ -585,8 +625,8 @@
     await check("nonnumeric turn identities pair repeated questions by source node", async () => {
       await waitFor(() => directoryItems().length === 2, "custom turns did not initialize");
       const items = directoryItems();
-      requireTruthy(items[0].querySelector(".cqr-directory-answer-overview").textContent.includes("红色"), "first custom answer mismatch");
-      requireTruthy(items[1].querySelector(".cqr-directory-answer-overview").textContent.includes("蓝色"), "second custom answer mismatch");
+      requireTruthy(overviewOf(items[0]).includes("红色"), "first custom answer mismatch");
+      requireTruthy(overviewOf(items[1]).includes("蓝色"), "second custom answer mismatch");
     });
   }
 
@@ -627,7 +667,7 @@
         const items = directoryItems();
         return items.length === 1 && !items[0].classList.contains("is-unloaded");
       }, "modern loaded directory count mismatch");
-      requireTruthy(directoryItems()[0].querySelector(".cqr-directory-answer-overview").textContent.includes("GPU"), "modern assistant reply is unrecognized");
+      requireTruthy(overviewOf(directoryItems()[0]).includes("GPU"), "modern assistant reply is unrecognized");
       const choices = conversationExportChoices();
       requireEqual(choices.length, 3, "modern question and scheduled reply count");
       requireEqual(choices[0].querySelector(".cqr-export-text").textContent, prompt, "modern user body");
@@ -639,7 +679,7 @@
         createMessage("assistant", "new-turn:1", "answer-message-c", "这是第二次提问，最终建议重点练习线程同步。")
       );
       await waitFor(() => directoryItems().length === 2, "repeated semantic user was merged");
-      requireTruthy(directoryItems()[1].querySelector(".cqr-directory-answer-overview").textContent.includes("线程同步"), "semantic repeated answer mismatch");
+      requireTruthy(overviewOf(directoryItems()[1]).includes("线程同步"), "semantic repeated answer mismatch");
       const old = conversation.querySelector('[data-chatgpt-search-message-ids="user-message-b user-message-b"]');
       old.replaceWith(createMessage("user", "new-turn:0", "user-message-b", prompt));
       await wait(800);
@@ -655,7 +695,7 @@
     conversation.append(...Array.from(parsed.body.childNodes));
     await check("saved real ChatGPT DOM pairs the GPU question with its assistant content", async () => {
       await waitFor(() => directoryItems().length === 1, "real snapshot directory question missing");
-      requireTruthy(!directoryItems()[0].querySelector(".cqr-directory-answer-overview").classList.contains("is-empty"), "real snapshot answer overview is empty");
+      requireTruthy(overviewOf(directoryItems()[0]).length > 0 && !overviewOf(directoryItems()[0]).includes("未识别"), "real snapshot answer overview is empty");
       const choices = conversationExportChoices();
       requireEqual(choices.length, 3, "real snapshot question and assistant message count");
       requireTruthy(choices[1].textContent.includes("已经帮你设置好了"), "real first assistant content missing");
@@ -685,10 +725,12 @@
       const captureButton = Array.from(document.querySelectorAll(".cqr-scan-button"))
         .find((button) => button.textContent.includes("深度采集"));
       requireTruthy(captureButton, "deep capture button is missing");
+      const captureStart = performance.now();
       captureButton.click();
       await waitFor(() => directoryItems().length === questions.length, "deep capture did not collect all questions", 45000);
       await waitFor(() => !Array.from(document.querySelectorAll(".cqr-scan-button"))
-        .some((button) => button.textContent.includes("取消深度采集")), "deep capture did not finish", 45000);
+        .some((button) => button.textContent.includes("取消")), "deep capture did not finish", 45000);
+      document.documentElement.dataset.captureMs = String(Math.round(performance.now() - captureStart));
       requireNoPluginLineMarkers("after deep capture");
     });
 
@@ -722,8 +764,25 @@
 
     await check("clicking cached first item loads and reveals its question", async () => {
       const items = directoryItems();
+      const jumpStart = performance.now();
       items[0].click();
       await waitFor(() => targetVisible(0), "cached first question was not loaded and revealed", 15000);
+      document.documentElement.dataset.jumpMs = String(Math.round(performance.now() - jumpStart));
+    });
+  }
+
+  async function runDriftedJump() {
+    const questions = buildVirtualizedQuestions(60);
+    configureConversation(questions, { virtualized: true, start: 48 });
+
+    await check("severely drifted far jump from bottom converges cleanly to Question 05", async () => {
+      await waitFor(() => directoryItems().length === 60, "drifted cache did not hydrate", 5000);
+      const items = directoryItems();
+      const jumpStart = performance.now();
+      items[4].click();
+      await waitFor(() => targetVisible(4), "drifted far question #5 was not revealed", 8000);
+      document.documentElement.dataset.jumpMs = String(Math.round(performance.now() - jumpStart));
+      requireTruthy(document.querySelector(".cqr-directory")?.hidden, "directory should close immediately on click");
     });
   }
 
@@ -732,6 +791,7 @@
     if (scenario === "basic") expectedChecks = 10;
     if (scenario === "virtualized") expectedChecks = 4;
     if (scenario === "restore") expectedChecks = 3;
+    if (scenario === "drifted-jump") expectedChecks = 1;
     if (scenario === "compatibility") expectedChecks = 7;
     if (scenario === "answer-pairing") expectedChecks = 6;
     if (scenario === "answer-identity") expectedChecks = 1;
@@ -742,6 +802,7 @@
     if (scenario === "basic") await runBasic();
     else if (scenario === "virtualized") await runVirtualized();
     else if (scenario === "restore") await runRestore();
+    else if (scenario === "drifted-jump") await runDriftedJump();
     else if (scenario === "compatibility") await runCompatibility();
     else if (scenario === "answer-pairing") await runAnswerPairing();
     else if (scenario === "answer-identity") await runAnswerIdentity();

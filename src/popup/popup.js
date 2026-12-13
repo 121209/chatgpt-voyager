@@ -13,7 +13,7 @@
   async function getActiveChat() {
     return new Promise((resolve) => {
       chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
-        if (!tab?.url || !/https:\/\/(chatgpt|chat\.openai)\.com\//.test(tab.url)) {
+        if (!tab?.url || !/^https:\/\/chatgpt\.com\//.test(tab.url)) {
           resolve(null);
           return;
         }

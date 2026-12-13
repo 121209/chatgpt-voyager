@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "candidate": {
-    "currentVersion": "0.4.0",
+    "currentVersion": "0.5.0",
     "targetVersion": "0.3.1",
     "baseHead": "9f557419c6cd9f418e82dff03a148b7f20c66962",
     "buildDate": "2026-07-19",
