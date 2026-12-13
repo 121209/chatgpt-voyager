@@ -12,34 +12,34 @@
 
 | 核心功能 | 可以做什么 | 使用入口 |
 | --- | --- | --- |
-| **问题导航** | 按关键词搜索用户问题，点击跳转，查看对应回答的一句话概览 | 页面右侧 Voyager 菜单 → 目录 |
+| **问题导航** | 按关键词搜索用户问题，自动/深度采集历史条目，点击精准跳转并高亮 | 页面右侧 Voyager 菜单 → 目录 |
 | **对话导出** | 选择需要的用户提问和 ChatGPT 回答，复制或下载 Markdown，也可导出 PDF、PNG | Voyager 面板 → 导出 → 对话 |
-| **公式复制** | 将公式复制为 Word UnicodeMath、WPS LaTeX、Markdown LaTeX 或原始 LaTeX | 悬停公式或选中公式文本 → 复制公式 |
+| **公式复制** | 将公式复制为 Word UnicodeMath、WPS LaTeX 或 Markdown LaTeX | 悬停公式或选中公式文本 → 复制公式 |
 
 另外提供本地会话文件夹、提示词库和基础设置，作为辅助整理工具。
 
-## 当前版本：v0.4.0
+## 当前版本：v0.5
 
-2026 年 10 月 25 日发布。可从 [v0.4.0 发布页](https://github.com/121209/chatgpt-voyager/releases/tag/v0.4.0)下载，或直接下载 [chatgpt-voyager-v0.4.0.zip](https://github.com/121209/chatgpt-voyager/releases/download/v0.4.0/chatgpt-voyager-v0.4.0.zip)。这是已发布的修复版本，包含此前本地完成的问答识别、回答配对和公式转换改进。
+2026 年 12 月 13 日发布。可从 [v0.5 发布页](https://github.com/121209/chatgpt-voyager/releases/tag/v0.5)下载，或直接下载 [chatgpt-voyager-v0.5.zip](https://github.com/121209/chatgpt-voyager/releases/download/v0.5/chatgpt-voyager-v0.5.zip)。本版本对核心性能、跨对话加载、长对话深度采集与远距离跳转、目录精简及导出交互进行了全面重构与打磨。
 
 ### 本次修复与改进
 
 | 此前的问题 | 当前处理 |
 | --- | --- |
-| ChatGPT 页面更新后，目录或对话导出漏掉提问和回答 | 适配新的消息结构，同时保留旧结构兼容；目录、回答概览和导出复用问答识别结果 |
-| 目录能看到问题，却提示无法识别下面的 GPT 回复 | 改进问题与回答的配对，覆盖无旧角色标记的问答及同一问题下的多段回答 |
-| 相同提问被合并，或配到另一次提问的回答 | 优先使用稳定消息身份，分别保留重复问题，兼容旧问题缓存迁移 |
-| 回答生成过程中，目录概览或导出列表没有更新 | 监听回答文本及消息标记变化，自动刷新打开的面板 |
-| 问题模式的 PDF、图片按钮不可用 | 问题清单现在也可导出为 PDF 和 PNG，与对话正文分别处理 |
-| 复制到 Word 的复合分数分组丢失、文本函数命令破损 | 改进 UnicodeMath 转换中的括号与函数处理，并保留已有 WPS LaTeX 兼容修复 |
+| 切换历史对话时先闪烁显示上一个对话的问题，加载缓慢 | 接入 0ms SPA 路由监听（兼容 `?src=history_search`）与旧 DOM 隔离守卫，阻断跨对话污染；新增 `<1ms` 同步缓存水合与采集完成自愈覆盖 |
+| 超长对话深度采集耗时长、远距离点击跳转卡死或白屏 | 自适应大步长 + 事件唤醒采集（60 问采集 `43.4s → ~0.4s`）；重构 O(1) 直查、错窗即时早退、密度/割线收敛与保底逐段扫描，配合 `ResizeObserver` 同帧防漂移锁定 |
+| 点击目录项时面板卡住等待、与后台自动采集争抢滚动 | 点击条目立即收起面板并抢占取消后台采集，支持手动滚动即时让权 |
+| 目录面板顶部状态区与条目下方“一句话概览”冗余杂乱 | 精简为单行计数与“深度采集 / 暂停”按钮，移除每条问题下方的概览文案，过滤官方导航误收的“对话”按钮 |
+| 导出“对话”模式下的消息复选框不可见 | 显式修复复选框样式以抵御 ChatGPT 页面 Tailwind `appearance: none` 重置 |
+| 公式复制菜单冗余、热路径重排与 MathML 安全风险 | 移除无用的“原始 LaTeX”（保留 Word UnicodeMath、WPS LaTeX、Markdown LaTeX），`pointermove` 节流并新增 MathML XSS 清理 |
 
-发布前的 9 个浏览器测试场景（含真实页面结构的离线复现）共 36 项功能断言、9 项运行时错误检查通过，回归检查和构建通过。**重新加载扩展后的真实 ChatGPT 页面完整验收，以及 Word/WPS 公式粘贴验收仍未完成**；这些测试结果不等于所有页面和复杂公式均已验证。详细记录见 [REGRESSION_LOG.md](REGRESSION_LOG.md)。
+发布前已通过 `npm run build`（架构门禁 24 文件、12 项单元与边界测试、6 项静态防回归、构建 `dist/`）、8 个公开无头 Chrome 浏览器夹具场景（0 未捕获异常）以及虚拟化采集/严重漂移远跳性能基准（`400 ms` / `57 ms`）。**重新加载扩展后的真实 ChatGPT 页面完整人工验收，以及 Word/WPS 公式粘贴验收仍为 PENDING**。详细记录见 [REGRESSION_LOG.md](REGRESSION_LOG.md)。
 
 ## 安装
 
 ### 首次安装
 
-1. 下载上面的 `chatgpt-voyager-v0.4.0.zip`，解压到一个固定文件夹。普通使用无需安装 Node.js 或运行构建命令。
+1. 下载上面的 `chatgpt-voyager-v0.5.zip`，解压到一个固定文件夹。普通使用无需安装 Node.js 或运行构建命令。
 2. 打开 Chrome 的 `chrome://extensions/` 或 Edge 的 `edge://extensions/`，开启“开发者模式”。
 3. 点击“加载已解压的扩展程序”，选择包含 `manifest.json` 的目录（不是 ZIP 文件）。
 4. 确认扩展已启用，打开或刷新 [ChatGPT](https://chatgpt.com/) 中已有问答的对话页，在页面右侧寻找 Voyager 菜单入口。
@@ -48,8 +48,8 @@
 
 ### 从旧版更新
 
-1. 下载并解压 v0.4.0 安装包，将新版本扩展文件更新到原来加载的文件夹。
-2. 在扩展管理页点击该扩展的“重新加载”，确认详情中的版本为 **0.4.0**。
+1. 下载并解压 v0.5 安装包，将新版本扩展文件更新到原来加载的文件夹。
+2. 在扩展管理页点击该扩展的“重新加载”，确认详情中的版本为 **0.5.0**。
 3. 回到 ChatGPT 对话页刷新，再打开 Voyager 目录和导出面板。
 
 如果改用新的文件夹安装，请先禁用旧版，再加载新目录，避免两个版本同时运行。文件夹和提示词保存在原扩展的浏览器本地存储中，不会通过 GitHub 安装包自动同步。
@@ -62,9 +62,7 @@
 
 点击或悬停右侧官方问题导航附近的 Voyager 菜单入口，打开“目录”。输入关键词筛选问题，点击条目跳转；拖动面板边缘或四角可调整尺寸。右侧问题横线及其跳转由 ChatGPT 官方导航提供。
 
-目录会在浏览和滚动时实时记录问题，也会补充官方导航中可读取的问题标题；相同文本的不同提问分别保留。可以使用“暂停实时采集 / 开启实时采集”控制采集。
-
-长对话中若有问题缺失，可滚动经过历史内容或点击“深度采集完整对话”，采集过程中可取消；尚未加载的历史问题可能需要先找回位置才能跳转。目录中的“一句话概览”由已加载回答在本地提取生成，用于快速浏览，不能代替完整回答。
+目录会在进入对话与滚动浏览时实时记录问题，已访问过的对话通过本地同步缓存秒开，并支持自动或手动补充长历史对话条目；相同文本的不同提问分别保留。可使用顶部单行工具栏中的“深度采集”与“暂停 / 继续”按钮控制采集（采集过程中可随时取消，点击条目跳转也会自动让权）。
 
 ### 2. 对话导出
 
@@ -85,10 +83,9 @@
 
 | 格式 | 用法 |
 | --- | --- |
-| Word UnicodeMath | 在 Word 中按 `Alt+=` 打开公式编辑器后粘贴 |
+| Word UnicodeMath（推荐） | 在 Word 中按 `Alt+=` 打开公式编辑器后粘贴 |
 | WPS LaTeX | 在 WPS 的 LaTeX 公式输入中粘贴 |
 | Markdown LaTeX | 复制带行内或块级分隔符的 LaTeX |
-| 原始 LaTeX | 复制去除外围分隔符的 LaTeX |
 
 ### 辅助功能：文件夹与提示词
 
@@ -97,7 +94,7 @@
 ## 安装后网页没有反应？
 
 1. **检查网址和浏览器**：请在安装扩展的同一个 Chrome 或 Edge 中打开 `https://chatgpt.com/`，进入已有问答的对话页。
-2. **检查版本和加载目录**：在扩展管理页确认 ChatGPT Voyager 已启用、版本为 **0.4.0**、没有报错，加载的是包含 `manifest.json` 的解压目录。旧 v0.3.0 安装包不包含本次问答识别修复。
+2. **检查版本和加载目录**：在扩展管理页确认 ChatGPT Voyager 已启用、版本为 **0.5.0**、没有报错，加载的是包含 `manifest.json` 的解压目录。旧版安装包不包含本次性能重构、跨对话隔离与跳转/导出修复。
 3. **重新加载并刷新**：在扩展管理页点击“重新加载”，然后回到 ChatGPT 页面刷新；仅下载 ZIP 或打开插件弹窗不会完成页面内功能的加载。
 4. **检查网站访问权限**：在扩展详情中确认允许访问 `chatgpt.com`，再到页面右侧寻找 Voyager 菜单；公式工具条在悬停公式或选中公式文本后出现。
 5. **入口出现但内容缺失**：先确认当前对话已加载问答，再尝试滚动历史内容或“深度采集”。如果已有问答仍无法识别，可能是 ChatGPT 页面结构兼容性问题，请通过 [Issue](https://github.com/121209/chatgpt-voyager/issues) 提交浏览器版本、插件版本、复现步骤和截图。
@@ -113,14 +110,15 @@
 在源码仓库中运行（需要 Node.js 和 npm）：
 
 ```bash
-npm install
-npm run check       # 回归检查与 JavaScript 语法检查
-npm run build       # 执行检查并生成 dist/
+npm run check                  # 回归日志、架构门禁、单元测试与静态回归检查
+npm run build                  # 执行全部检查并生成 dist/
+npm run check:browser-fixture  # 运行 8 个无头 Chrome 浏览器夹具场景
+npm run bench                  # 运行核心热点性能基准
 ```
 
 加载构建产物时，在扩展管理页选择 `dist/`。仅重新打包可运行 `npm run build:dist`。
 
-有 Chrome/Edge 的本机环境还可运行 `npm run check:browser-fixture`，默认执行 8 个公开浏览器夹具场景；发布记录中的第 9 个真实页面快照场景仅用于本机离线复现，私有对话快照不随仓库或安装包分发。人工验收记录检查为 `npm run check:stage0-acceptance`，它通过只表示记录及自动输出校验通过；完整验收状态见[阶段 0 验收说明](https://github.com/121209/chatgpt-voyager/blob/main/docs/STAGE0_ACCEPTANCE.md)。
+人工验收记录检查为 `npm run check:stage0-acceptance`，它通过只表示记录及自动输出校验通过；完整验收状态见[阶段 0 验收说明](https://github.com/121209/chatgpt-voyager/blob/main/docs/STAGE0_ACCEPTANCE.md)。
 
 开发前请阅读 [AGENTS.md](AGENTS.md)，修复记录写入 [REGRESSION_LOG.md](REGRESSION_LOG.md)。验收步骤见[人工测试清单](https://github.com/121209/chatgpt-voyager/blob/main/docs/MANUAL_TEST_CHECKLIST.md)，开发方向见[项目计划](https://github.com/121209/chatgpt-voyager/blob/main/docs/VOYAGER_PLAN.md)。
 

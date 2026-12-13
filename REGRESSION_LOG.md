@@ -380,3 +380,12 @@
 - 回归测试：运行 `npm run build`、`npm run check:browser-fixture`（8/8 场景）与 `node scripts/bench-jump.js`（`virtualized` / `restore` / `drifted-jump`）。
 - 验证结果：`npm run build`（`0.5.0`、`check:invariants` 24 文件、`check:unit` 12/12、6 项静态回归、`build:dist`）、`npm run check:browser-fixture`（8/8 场景 0 未捕获异常）与 `node scripts/bench-jump.js`（`virtualized` 采集 `400 ms`、`restore` 跳转 `60 ms`、`driftedJump` 严重漂移远跳 `57 ms`）全部通过。
 - 相关文件：`src/content/content.css`、`src/content/content.js`、`manifest.json`、`package.json`、`docs/STAGE0_ACCEPTANCE.json`、`REGRESSION_LOG.md`。
+
+## 2026-12-13 - 同步 README.md 至 v0.5 发布说明与最新功能用法
+
+- 问题现象：`v0.5` Release 发布后，`README.md` 仍停留在 `v0.4.0` 版本说明、旧下载链接、已移除的“一句话概览”与“原始 LaTeX”描述。
+- 影响范围：仓库首页文档与新旧用户安装/更新指引。
+- 修复方式：保留宣传图与现有结构，将当前版本、Release 链接、ZIP 直链及版本号更新为 `v0.5`（`0.5.0`），同步本轮性能重构、跨对话防污染、极速采集/远跳、精简目录、导出复选框修复、3 种公式格式及开发检查命令。
+- 回归测试：纯文档同步；运行 `npm run check` 与 `git diff --check`。
+- 验证结果：`npm run check` 通过，已推送至 GitHub `main`。
+- 相关文件：`README.md`、`REGRESSION_LOG.md`。
